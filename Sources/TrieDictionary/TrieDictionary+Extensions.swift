@@ -24,7 +24,7 @@ extension TrieDictionary: ExpressibleByDictionaryLiteral {
      - Parameter elements: Key-value pairs to populate the trie
      - Complexity: O(n*m) where n is the number of elements and m is the average key length
      */
-    public init(dictionaryLiteral elements: (String, Value)...) {
+    @inlinable public init(dictionaryLiteral elements: (String, Value)...) {
         self.init()
         for (key, value) in elements {
             self[key] = value
@@ -43,7 +43,7 @@ extension TrieDictionary: CustomStringConvertible {
      
      - Returns: A string representation like `["key1": value1, "key2": value2]`
      */
-    public var description: String {
+    @inlinable public var description: String {
         let keyValuePairs = self.map { "\"\($0.key)\": \($0.value)" }
         return "[\(keyValuePairs.joined(separator: ", "))]"
     }
@@ -58,7 +58,7 @@ extension TrieDictionary: CustomDebugStringConvertible {
      
      - Returns: A string like `TrieDictionary(["key1": value1, "key2": value2])`
      */
-    public var debugDescription: String {
+    @inlinable public var debugDescription: String {
         return "TrieDictionary(\(description))"
     }
 }
@@ -80,7 +80,7 @@ extension TrieDictionary where Value: Equatable {
      - Returns: `true` if the tries are equal, `false` otherwise
      - Complexity: O(n) where n is the number of key-value pairs
      */
-    public static func == (lhs: TrieDictionary<Value>, rhs: TrieDictionary<Value>) -> Bool {
+    @inlinable public static func == (lhs: TrieDictionary<Value>, rhs: TrieDictionary<Value>) -> Bool {
         guard lhs.count == rhs.count else { return false }
         
         for (key, value) in lhs {
@@ -111,7 +111,7 @@ extension TrieDictionary {
      - Returns: A new TrieDictionary with transformed values
      - Complexity: O(n) where n is the number of key-value pairs
      */
-    public func mapValues<T>(_ transform: (Value) throws -> T) rethrows -> TrieDictionary<T> {
+    @inlinable public func mapValues<T>(_ transform: (Value) throws -> T) rethrows -> TrieDictionary<T> {
         var result = TrieDictionary<T>()
         for (key, value) in self {
             result[key] = try transform(value)
@@ -132,7 +132,7 @@ extension TrieDictionary {
      - Returns: A new TrieDictionary with successfully transformed values
      - Complexity: O(n) where n is the number of key-value pairs
      */
-    public func compactMapValues<T>(_ transform: (Value) throws -> T?) rethrows -> TrieDictionary<T> {
+    @inlinable public func compactMapValues<T>(_ transform: (Value) throws -> T?) rethrows -> TrieDictionary<T> {
         var result = TrieDictionary<T>()
         for (key, value) in self {
             if let transformedValue = try transform(value) {
@@ -155,7 +155,7 @@ extension TrieDictionary {
      - Returns: A new TrieDictionary with filtered entries
      - Complexity: O(n) where n is the number of key-value pairs
      */
-    public func filter(_ isIncluded: (Element) throws -> Bool) rethrows -> TrieDictionary<Value> {
+    @inlinable public func filter(_ isIncluded: (Element) throws -> Bool) rethrows -> TrieDictionary<Value> {
         var result = TrieDictionary<Value>()
         for element in self {
             if try isIncluded(element) {
@@ -179,7 +179,7 @@ extension TrieDictionary {
      - Parameter combine: A closure to resolve conflicts when keys exist in both tries
      - Complexity: O(m) where m is the number of key-value pairs in the other trie
      */
-    public mutating func merge(_ other: TrieDictionary<Value>, uniquingKeysWith combine: (Value, Value) throws -> Value) rethrows {
+    @inlinable public mutating func merge(_ other: TrieDictionary<Value>, uniquingKeysWith combine: (Value, Value) throws -> Value) rethrows {
         for (key, value) in other {
             if let existingValue = self[key] {
                 self[key] = try combine(existingValue, value)
@@ -197,7 +197,7 @@ extension TrieDictionary {
      - Returns: A new TrieDictionary containing merged entries
      - Complexity: O(n + m) where n and m are the number of key-value pairs in each trie
      */
-    public func merging(_ other: TrieDictionary<Value>, uniquingKeysWith combine: (Value, Value) throws -> Value) rethrows -> TrieDictionary<Value> {
+    @inlinable public func merging(_ other: TrieDictionary<Value>, uniquingKeysWith combine: (Value, Value) throws -> Value) rethrows -> TrieDictionary<Value> {
         var result = self
         try result.merge(other, uniquingKeysWith: combine)
         return result
@@ -220,13 +220,13 @@ extension TrieDictionary {
      - Returns: A new TrieDictionary with the update applied
      - Complexity: O(k) where k is the length of the key
      */
-    public func setting(key: String, value: Value) -> TrieDictionary<Value> {
+    @inlinable public func setting(key: String, value: Value) -> TrieDictionary<Value> {
         var result = self
         result[key] = value
         return result
     }
     
-    public func setting(_ pairs: (String, Value)...) -> TrieDictionary<Value> {
+    @inlinable public func setting(_ pairs: (String, Value)...) -> TrieDictionary<Value> {
         var result = self
         for (key, value) in pairs {
             result[key] = value
@@ -234,7 +234,7 @@ extension TrieDictionary {
         return result
     }
     
-    public func setting<S: Sequence>(_ pairs: S) -> TrieDictionary<Value> where S.Element == (String, Value) {
+    @inlinable public func setting<S: Sequence>(_ pairs: S) -> TrieDictionary<Value> where S.Element == (String, Value) {
         var result = self
         for (key, value) in pairs {
             result[key] = value
@@ -242,25 +242,25 @@ extension TrieDictionary {
         return result
     }
     
-    public func updatingValue(_ value: Value, forKey key: String) -> (TrieDictionary<Value>, Value?) {
+    @inlinable public func updatingValue(_ value: Value, forKey key: String) -> (TrieDictionary<Value>, Value?) {
         var result = self
         let oldValue = result.updateValue(value, forKey: key)
         return (result, oldValue)
     }
     
-    public func removingValue(forKey key: String) -> (TrieDictionary<Value>, Value?) {
+    @inlinable public func removingValue(forKey key: String) -> (TrieDictionary<Value>, Value?) {
         var result = self
         let oldValue = result.removeValue(forKey: key)
         return (result, oldValue)
     }
     
-    public func removing(key: String) -> TrieDictionary<Value> {
+    @inlinable public func removing(key: String) -> TrieDictionary<Value> {
         var result = self
         result[key] = nil
         return result
     }
     
-    public func removing(_ keys: String...) -> TrieDictionary<Value> {
+    @inlinable public func removing(_ keys: String...) -> TrieDictionary<Value> {
         var result = self
         for key in keys {
             result[key] = nil
@@ -268,7 +268,7 @@ extension TrieDictionary {
         return result
     }
     
-    public func removing<S: Sequence>(_ keys: S) -> TrieDictionary<Value> where S.Element == String {
+    @inlinable public func removing<S: Sequence>(_ keys: S) -> TrieDictionary<Value> where S.Element == String {
         var result = self
         for key in keys {
             result[key] = nil
@@ -276,11 +276,11 @@ extension TrieDictionary {
         return result
     }
     
-    public func removingAll() -> TrieDictionary<Value> {
+    @inlinable public func removingAll() -> TrieDictionary<Value> {
         return TrieDictionary<Value>()
     }
     
-    public func removingAll(where shouldRemove: (Element) throws -> Bool) rethrows -> TrieDictionary<Value> {
+    @inlinable public func removingAll(where shouldRemove: (Element) throws -> Bool) rethrows -> TrieDictionary<Value> {
         var result = TrieDictionary<Value>()
         for element in self {
             if try !shouldRemove(element) {
@@ -290,7 +290,7 @@ extension TrieDictionary {
         return result
     }
     
-    public func keepingOnly(where shouldKeep: (Element) throws -> Bool) rethrows -> TrieDictionary<Value> {
+    @inlinable public func keepingOnly(where shouldKeep: (Element) throws -> Bool) rethrows -> TrieDictionary<Value> {
         var result = TrieDictionary<Value>()
         for element in self {
             if try shouldKeep(element) {
@@ -321,7 +321,7 @@ extension TrieDictionary {
      - Returns: A new TrieDictionary with filtered entries
      - Complexity: O(n) where n is the number of key-value pairs
      */
-    public func filteringKeys(_ isIncluded: (String) throws -> Bool) rethrows -> TrieDictionary<Value> {
+    @inlinable public func filteringKeys(_ isIncluded: (String) throws -> Bool) rethrows -> TrieDictionary<Value> {
         var result = TrieDictionary<Value>()
         for (key, value) in self {
             if try isIncluded(key) {
@@ -338,7 +338,7 @@ extension TrieDictionary {
      - Returns: A new TrieDictionary with filtered entries
      - Complexity: O(n) where n is the number of key-value pairs
      */
-    public func filteringValues(_ isIncluded: (Value) throws -> Bool) rethrows -> TrieDictionary<Value> {
+    @inlinable public func filteringValues(_ isIncluded: (Value) throws -> Bool) rethrows -> TrieDictionary<Value> {
         var result = TrieDictionary<Value>()
         for (key, value) in self {
             if try isIncluded(value) {
@@ -361,7 +361,7 @@ extension TrieDictionary {
      - Returns: A new TrieDictionary with transformed keys
      - Complexity: O(n*m) where n is the number of key-value pairs and m is the average key length
      */
-    public func mapKeys(_ transform: (String) throws -> String) rethrows -> TrieDictionary<Value> {
+    @inlinable public func mapKeys(_ transform: (String) throws -> String) rethrows -> TrieDictionary<Value> {
         var result = TrieDictionary<Value>()
         for (key, value) in self {
             let newKey = try transform(key)
@@ -371,22 +371,22 @@ extension TrieDictionary {
     }
     
     /// Returns a new TrieDictionary containing only keys with the specified prefix
-    public func withPrefix(_ prefix: String) -> TrieDictionary<Value> {
+    @inlinable public func withPrefix(_ prefix: String) -> TrieDictionary<Value> {
         return filteringKeys { $0.hasPrefix(prefix) }
     }
     
     /// Returns a new TrieDictionary containing only keys with the specified suffix
-    public func withSuffix(_ suffix: String) -> TrieDictionary<Value> {
+    @inlinable public func withSuffix(_ suffix: String) -> TrieDictionary<Value> {
         return filteringKeys { $0.hasSuffix(suffix) }
     }
     
     /// Returns a new TrieDictionary containing only keys matching the specified pattern
-    public func matching(_ predicate: (String) -> Bool) -> TrieDictionary<Value> {
+    @inlinable public func matching(_ predicate: (String) -> Bool) -> TrieDictionary<Value> {
         return filteringKeys(predicate)
     }
     
     /// Returns a tuple of two TrieDictionaries: (matching, nonMatching) based on the predicate
-    public func partitioned(by predicate: (Element) throws -> Bool) rethrows -> (matching: TrieDictionary<Value>, nonMatching: TrieDictionary<Value>) {
+    @inlinable public func partitioned(by predicate: (Element) throws -> Bool) rethrows -> (matching: TrieDictionary<Value>, nonMatching: TrieDictionary<Value>) {
         var matching = TrieDictionary<Value>()
         var nonMatching = TrieDictionary<Value>()
         
@@ -402,7 +402,7 @@ extension TrieDictionary {
     }
     
     /// Returns a new TrieDictionary with all values replaced by the result of the given closure applied to the key-value pair
-    public func replacingValues<T>(_ transform: (String, Value) throws -> T) rethrows -> TrieDictionary<T> {
+    @inlinable public func replacingValues<T>(_ transform: (String, Value) throws -> T) rethrows -> TrieDictionary<T> {
         var result = TrieDictionary<T>()
         for (key, value) in self {
             result[key] = try transform(key, value)
@@ -411,27 +411,27 @@ extension TrieDictionary {
     }
     
     /// Returns a new TrieDictionary containing only entries where the key length matches the condition
-    public func filteringKeyLength(_ condition: (Int) -> Bool) -> TrieDictionary<Value> {
+    @inlinable public func filteringKeyLength(_ condition: (Int) -> Bool) -> TrieDictionary<Value> {
         return filteringKeys { condition($0.count) }
     }
     
     /// Returns a new TrieDictionary with keys having a minimum length
-    public func withMinKeyLength(_ minLength: Int) -> TrieDictionary<Value> {
+    @inlinable public func withMinKeyLength(_ minLength: Int) -> TrieDictionary<Value> {
         return filteringKeyLength { $0 >= minLength }
     }
     
     /// Returns a new TrieDictionary with keys having a maximum length
-    public func withMaxKeyLength(_ maxLength: Int) -> TrieDictionary<Value> {
+    @inlinable public func withMaxKeyLength(_ maxLength: Int) -> TrieDictionary<Value> {
         return filteringKeyLength { $0 <= maxLength }
     }
     
     /// Returns a new TrieDictionary with keys having an exact length
-    public func withKeyLength(_ exactLength: Int) -> TrieDictionary<Value> {
+    @inlinable public func withKeyLength(_ exactLength: Int) -> TrieDictionary<Value> {
         return filteringKeyLength { $0 == exactLength }
     }
     
     /// Returns a new TrieDictionary containing entries where values are unique
-    public func uniqueValues() -> TrieDictionary<Value> where Value: Hashable {
+    @inlinable public func uniqueValues() -> TrieDictionary<Value> where Value: Hashable {
         var seenValues = Set<Value>()
         var result = TrieDictionary<Value>()
         
@@ -446,7 +446,7 @@ extension TrieDictionary {
     }
     
     /// Returns a new TrieDictionary by applying a transformation and then filtering out nils
-    public func transformAndFilter<T>(_ transform: (Element) throws -> (String, T)?) rethrows -> TrieDictionary<T> {
+    @inlinable public func transformAndFilter<T>(_ transform: (Element) throws -> (String, T)?) rethrows -> TrieDictionary<T> {
         var result = TrieDictionary<T>()
         for element in self {
             if let (newKey, newValue) = try transform(element) {
