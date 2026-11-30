@@ -33,7 +33,7 @@ extension TrieDictionary: Collection {
      - Returns: Always 0 for non-empty collections
      - Complexity: O(1)
      */
-    public var startIndex: Index {
+    @inlinable public var startIndex: Index {
         return 0
     }
     
@@ -43,7 +43,7 @@ extension TrieDictionary: Collection {
      - Returns: The count of key-value pairs
      - Complexity: O(n) where n is the number of nodes (due to count calculation)
      */
-    public var endIndex: Index {
+    @inlinable public var endIndex: Index {
         return count
     }
     
@@ -54,7 +54,7 @@ extension TrieDictionary: Collection {
      - Returns: The next index
      - Complexity: O(1)
      */
-    public func index(after i: Index) -> Index {
+    @inlinable public func index(after i: Index) -> Index {
         return i + 1
     }
     
@@ -69,7 +69,7 @@ extension TrieDictionary: Collection {
      - Complexity: O(n*m) where n is the number of keys and m is the average key length
      - Precondition: `position` must be a valid index (0 <= position < count)
      */
-    public subscript(position: Index) -> Element {
+    @inlinable public subscript(position: Index) -> Element {
         let keys = self.keys()
         let key = keys[position]
         let value = self[key]!
@@ -92,7 +92,7 @@ extension TrieDictionary: Sequence {
      - Returns: A TrieDictionaryIterator for this trie
      - Complexity: O(n*m) where n is the number of keys and m is the average key length
      */
-    public func makeIterator() -> TrieDictionaryIterator<Value> {
+    @inlinable public func makeIterator() -> TrieDictionaryIterator<Value> {
         return TrieDictionaryIterator(dictionary: self)
     }
 }
@@ -111,13 +111,13 @@ public struct TrieDictionaryIterator<Value>: IteratorProtocol {
     public typealias Element = (key: String, value: Value)
     
     /// Pre-computed array of all keys for stable iteration
-    private let keys: [String]
+    @usableFromInline let keys: [String]
     
     /// Reference to the original dictionary for value lookup
-    private let dictionary: TrieDictionary<Value>
+    @usableFromInline let dictionary: TrieDictionary<Value>
     
     /// Current position in the keys array
-    private var currentIndex: Int = 0
+    @usableFromInline var currentIndex: Int = 0
     
     /**
      Creates an iterator for the given TrieDictionary.
@@ -125,7 +125,7 @@ public struct TrieDictionaryIterator<Value>: IteratorProtocol {
      - Parameter dictionary: The TrieDictionary to iterate over
      - Complexity: O(n*m) where n is the number of keys and m is the average key length
      */
-    internal init(dictionary: TrieDictionary<Value>) {
+    @inlinable init(dictionary: TrieDictionary<Value>) {
         self.dictionary = dictionary
         self.keys = dictionary.keys()
     }
@@ -136,7 +136,7 @@ public struct TrieDictionaryIterator<Value>: IteratorProtocol {
      - Returns: The next key-value pair, or `nil` if the iteration is complete
      - Complexity: O(k) where k is the length of the current key (for value lookup)
      */
-    public mutating func next() -> Element? {
+    @inlinable public mutating func next() -> Element? {
         guard currentIndex < keys.count else {
             return nil
         }

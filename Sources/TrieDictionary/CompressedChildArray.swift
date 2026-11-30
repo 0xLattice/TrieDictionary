@@ -24,18 +24,18 @@ import Foundation
  Characters are hashed to 5-bit values (0-31) using their Unicode scalar values.
  This provides better hash distribution and aligns with TreeDictionary's approach.
  */
-internal struct CompressedChildArray<Value> {
+@usableFromInline internal struct CompressedChildArray<Value> {
     /// Bitmap indicating which hash positions contain nodes (32 bits = 2^5 possible hash values)
-    private let bitmap: UInt32
+    @usableFromInline let bitmap: UInt32
     
     /// Compressed storage buffer containing both nodes and characters
     /// Items grow from the right end, children would grow from left (though we only use items here)
-    private let storage: ContiguousArray<(character: Character, node: TrieNode<Value>)>
+    @usableFromInline let storage: ContiguousArray<(character: Character, node: TrieNode<Value>)>
     
     /**
      Creates an empty compressed child array.
      */
-    init() {
+    @inlinable init() {
         self.bitmap = 0
         self.storage = []
     }
@@ -46,7 +46,7 @@ internal struct CompressedChildArray<Value> {
      - Parameter bitmap: The bitmap indicating which positions have nodes
      - Parameter storage: The compressed storage buffer containing character-node pairs
      */
-    private init(bitmap: UInt32, storage: ContiguousArray<(character: Character, node: TrieNode<Value>)>) {
+    @inlinable init(bitmap: UInt32, storage: ContiguousArray<(character: Character, node: TrieNode<Value>)>) {
         self.bitmap = bitmap
         self.storage = storage
     }
@@ -57,7 +57,7 @@ internal struct CompressedChildArray<Value> {
      - Complexity: O(1)
      */
     @inline(__always)
-    var isEmpty: Bool {
+    @inlinable var isEmpty: Bool {
         bitmap == 0
     }
     
@@ -69,7 +69,7 @@ internal struct CompressedChildArray<Value> {
      - Returns: The total count of values in all child subtrees
      - Complexity: O(n) where n is the number of nodes in all subtrees
      */
-    var totalCount: Int {
+    @inlinable var totalCount: Int {
         var count = 0
         let nodeCount = storage.count
         for i in 0..<nodeCount {
@@ -88,7 +88,7 @@ internal struct CompressedChildArray<Value> {
      - Returns: The corresponding child node, or `nil` if not found
      - Complexity: O(1) average case, O(k) worst case where k is collision chain length
      */
-    func child(for char: Character) -> TrieNode<Value>? {
+    @inlinable func child(for char: Character) -> TrieNode<Value>? {
         let hash = hashCharacter(char)
         let bit = UInt32(1) << hash
         
@@ -124,7 +124,7 @@ internal struct CompressedChildArray<Value> {
      - Returns: A new CompressedChildArray with the update applied
      - Complexity: O(n) where n is the number of existing children (due to array copying)
      */
-    func setting(char: Character, node: TrieNode<Value>) -> CompressedChildArray<Value> {
+    @inlinable func setting(char: Character, node: TrieNode<Value>) -> CompressedChildArray<Value> {
         // First check if we're updating an existing character
         for (index, item) in storage.enumerated() {
             if item.character == char {
@@ -162,7 +162,7 @@ internal struct CompressedChildArray<Value> {
      - Returns: A new CompressedChildArray without the specified character
      - Complexity: O(n) where n is the number of existing children
      */
-    func removing(char: Character) -> CompressedChildArray<Value> {
+    @inlinable func removing(char: Character) -> CompressedChildArray<Value> {
         // Find the character in storage
         guard let removeIndex = storage.firstIndex(where: { $0.character == char }) else {
             return self
@@ -196,7 +196,7 @@ internal struct CompressedChildArray<Value> {
      - Complexity: O(n) where n is the number of child nodes
      */
     @inline(__always)
-    func forEach(_ body: (TrieNode<Value>) -> Void) {
+    @inlinable func forEach(_ body: (TrieNode<Value>) -> Void) {
         let count = storage.count
         for i in 0..<count {
             body(storage[i].node)
@@ -209,7 +209,7 @@ internal struct CompressedChildArray<Value> {
      - Returns: The first child node, or `nil` if no children exist
      - Complexity: O(1)
      */
-    var firstChild: TrieNode<Value>? {
+    @inlinable var firstChild: TrieNode<Value>? {
         guard !storage.isEmpty else { return nil }
         return storage[0].node
     }
@@ -221,7 +221,7 @@ internal struct CompressedChildArray<Value> {
      - Complexity: O(1)
      */
     @inline(__always)
-    var childCount: Int {
+    @inlinable var childCount: Int {
         storage.count
     }
     
@@ -231,7 +231,7 @@ internal struct CompressedChildArray<Value> {
      - Returns: An array of characters for which child nodes exist
      - Complexity: O(n) where n is the number of child nodes
      */
-    var allChildCharacters: [Character] {
+    @inlinable var allChildCharacters: [Character] {
         return storage.map { $0.character }
     }
     
@@ -247,7 +247,7 @@ internal struct CompressedChildArray<Value> {
      - Complexity: O(1)
      */
     @inline(__always)
-    private func hashCharacter(_ char: Character) -> Int {
+    @inlinable func hashCharacter(_ char: Character) -> Int {
         let scalar = char.unicodeScalars.first?.value ?? 0
         return Int(scalar & 31) // 5-bit hash (0-31) instead of 6-bit (0-63)
     }
@@ -263,7 +263,7 @@ internal struct CompressedChildArray<Value> {
      - Complexity: O(1) - uses hardware instruction on modern processors
      */
     @inline(__always)
-    private func popCount(_ value: UInt32) -> Int {
+    @inlinable func popCount(_ value: UInt32) -> Int {
         return value.nonzeroBitCount
     }
     
@@ -281,7 +281,7 @@ internal struct CompressedChildArray<Value> {
      - Returns: A new CompressedChildArray containing the merged result
      - Complexity: O(m + n) where m and n are the sizes of the two arrays
      */
-    func merging(with other: CompressedChildArray<Value>, mergeRule: (TrieNode<Value>, TrieNode<Value>) -> TrieNode<Value>) -> CompressedChildArray<Value> {
+    @inlinable func merging(with other: CompressedChildArray<Value>, mergeRule: (TrieNode<Value>, TrieNode<Value>) -> TrieNode<Value>) -> CompressedChildArray<Value> {
         // Handle trivial cases
         if isEmpty { return other }
         if other.isEmpty { return self }

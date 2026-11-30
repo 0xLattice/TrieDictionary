@@ -19,20 +19,20 @@ import Foundation
  - ArraySlice usage to avoid string allocations
  - Efficient path splitting and merging algorithms
  */
-internal struct TrieNode<Value> {
+@usableFromInline internal struct TrieNode<Value> {
     /// The value stored at this node, if any
-    private let value: Value?
+    @usableFromInline let value: Value?
     
     /// Child nodes organized in a compressed array for efficient lookup
-    private let children: CompressedChildArray<Value>
+    @usableFromInline let children: CompressedChildArray<Value>
     
     /// The compressed path segment stored at this node
-    private let compressedPath: String
+    @usableFromInline let compressedPath: String
     
     /**
      Creates an empty node with no value, children, or compressed path.
      */
-    init() {
+    @inlinable init() {
         self.value = nil
         self.children = CompressedChildArray()
         self.compressedPath = ""
@@ -43,7 +43,7 @@ internal struct TrieNode<Value> {
      
      - Parameter compressedPath: The path segment to store at this node
      */
-    init(compressedPath: String) {
+    @inlinable init(compressedPath: String) {
         self.value = nil
         self.children = CompressedChildArray()
         self.compressedPath = compressedPath
@@ -56,7 +56,7 @@ internal struct TrieNode<Value> {
      - Parameter children: The child nodes
      - Parameter compressedPath: The compressed path segment
      */
-    init(value: Value?, children: CompressedChildArray<Value>, compressedPath: String = "") {
+    @inlinable init(value: Value?, children: CompressedChildArray<Value>, compressedPath: String = "") {
         self.value = value
         self.children = children
         self.compressedPath = compressedPath
@@ -68,7 +68,7 @@ internal struct TrieNode<Value> {
      - Complexity: O(1)
      */
     @inline(__always)
-    var isEmpty: Bool {
+    @inlinable var isEmpty: Bool {
         value == nil && children.isEmpty
     }
     
@@ -79,7 +79,7 @@ internal struct TrieNode<Value> {
      - Complexity: O(1)
      */
     @inline(__always)
-    var nodeValue: Value? {
+    @inlinable var nodeValue: Value? {
         return value
     }
     
@@ -90,13 +90,13 @@ internal struct TrieNode<Value> {
      - Complexity: O(1)
      */
     @inline(__always)
-    var nodeChildren: CompressedChildArray<Value> {
+    @inlinable var nodeChildren: CompressedChildArray<Value> {
         return children
     }
     
     
     @inline(__always)
-    var nodePath: String {
+    @inlinable var nodePath: String {
         return compressedPath
     }
     
@@ -108,7 +108,7 @@ internal struct TrieNode<Value> {
      - Returns: The total count of values in this subtree
      - Complexity: O(n) where n is the number of nodes in the subtree
      */
-    var count: Int {
+    @inlinable var count: Int {
         let selfCount = value != nil ? 1 : 0
         return selfCount + children.totalCount
     }
@@ -120,11 +120,11 @@ internal struct TrieNode<Value> {
      - Returns: The associated value, or `nil` if not found
      - Complexity: O(k) where k is the length of the key
      */
-    func value(for key: String) -> Value? {
+    @inlinable func value(for key: String) -> Value? {
         return value(for: ArraySlice(key))
     }
     
-    private func value(for key: ArraySlice<Character>) -> Value? {
+    @inlinable func value(for key: ArraySlice<Character>) -> Value? {
         // Optimize: Compare ArraySlice directly without string conversion
         let compressedPathSlice = ArraySlice(compressedPath)
         
@@ -156,11 +156,11 @@ internal struct TrieNode<Value> {
      - Returns: A new TrieNode representing the updated subtree
      - Complexity: O(k) where k is the length of the key
      */
-    func setting(key: String, value: Value) -> TrieNode<Value> {
+    @inlinable func setting(key: String, value: Value) -> TrieNode<Value> {
         return setting(key: ArraySlice(key), value: value)
     }
     
-    private func setting(key: ArraySlice<Character>, value: Value) -> TrieNode<Value> {
+    @inlinable func setting(key: ArraySlice<Character>, value: Value) -> TrieNode<Value> {
         // Handle empty key - set value at current node
         if key.isEmpty {
             return TrieNode(value: value, children: children, compressedPath: compressedPath)
@@ -210,16 +210,16 @@ internal struct TrieNode<Value> {
     }
     
     @inline(__always)
-    private func commonPrefix(_ str1: String, _ str2: String) -> String {
+    @inlinable func commonPrefix(_ str1: String, _ str2: String) -> String {
         return commonPrefix(ArraySlice(str1), ArraySlice(str2))
     }
     
     @inline(__always) 
-    private func commonPrefixString(_ slice1: ArraySlice<Character>, _ slice2: ArraySlice<Character>) -> String {
+    @inlinable func commonPrefixString(_ slice1: ArraySlice<Character>, _ slice2: ArraySlice<Character>) -> String {
         return commonPrefix(slice1, slice2)
     }
     
-    private func commonPrefix(_ slice1: ArraySlice<Character>, _ slice2: ArraySlice<Character>) -> String {
+    @inlinable func commonPrefix(_ slice1: ArraySlice<Character>, _ slice2: ArraySlice<Character>) -> String {
         // Optimize: Pre-allocate string capacity and avoid repeated memory allocations
         let maxLength = min(slice1.count, slice2.count)
         var result = ""
@@ -247,19 +247,19 @@ internal struct TrieNode<Value> {
      - Returns: A new TrieNode without the key, or `nil` if the subtree becomes empty
      - Complexity: O(k) where k is the length of the key
      */
-    func removing(key: String) -> TrieNode<Value>? {
+    @inlinable func removing(key: String) -> TrieNode<Value>? {
         return removing(keySlice: ArraySlice(key))
     }
     
     @inline(__always)
-    private func compareSlices(_ slice1: ArraySlice<Character>, _ slice2: ArraySlice<Character>) -> Int {
+    @inlinable func compareSlices(_ slice1: ArraySlice<Character>, _ slice2: ArraySlice<Character>) -> Int {
         if (slice1.elementsEqual(slice2)) { return 0 }
         if (slice1.starts(with: slice2)) { return 1 }
         if (slice2.starts(with: slice1)) { return 2 }
         else { return 3 }
     }
     
-    private func removing(keySlice: ArraySlice<Character>) -> TrieNode<Value>? {
+    @inlinable func removing(keySlice: ArraySlice<Character>) -> TrieNode<Value>? {
         let compressedPathSlice = ArraySlice(compressedPath)
         let comparison = compareSlices(keySlice, compressedPathSlice)
         if comparison == 0 {
@@ -306,7 +306,7 @@ internal struct TrieNode<Value> {
      - Returns: An array of all keys in this subtree
      - Complexity: O(n*m) where n is the number of keys and m is the average key length
      */
-    func allKeys() -> [String] {
+    @inlinable func allKeys() -> [String] {
         var keys: [String] = []
         collectKeys(prefix: "", into: &keys)
         return keys
@@ -318,13 +318,13 @@ internal struct TrieNode<Value> {
      - Returns: An array of all values in this subtree
      - Complexity: O(n) where n is the number of values
      */
-    func allValues() -> [Value] {
+    @inlinable func allValues() -> [Value] {
         var values: [Value] = []
         collectValues(into: &values)
         return values
     }
     
-    private func collectKeys(prefix: String, into keys: inout [String]) {
+    @inlinable func collectKeys(prefix: String, into keys: inout [String]) {
         let fullPrefix = prefix + compressedPath
         
         if value != nil {
@@ -336,7 +336,7 @@ internal struct TrieNode<Value> {
         }
     }
     
-    private func collectValues(into values: inout [Value]) {
+    @inlinable func collectValues(into values: inout [Value]) {
         if let value = value {
             values.append(value)
         }
@@ -356,11 +356,11 @@ internal struct TrieNode<Value> {
      - Returns: A tuple containing the compressed child array and optional value at the prefix location
      - Complexity: O(k) where k is the length of the prefix
      */
-    func traverse(prefix: String) -> (CompressedChildArray<Value>, Value?) {
+    @inlinable func traverse(prefix: String) -> (CompressedChildArray<Value>, Value?) {
         return traverse(prefix: ArraySlice(prefix))
     }
     
-    private func traverse(prefix: ArraySlice<Character>) -> (CompressedChildArray<Value>, Value?) {
+    @inlinable func traverse(prefix: ArraySlice<Character>) -> (CompressedChildArray<Value>, Value?) {
         let comparison = compareSlices(prefix, ArraySlice(compressedPath))
         
         if comparison == 0 {
@@ -393,13 +393,13 @@ internal struct TrieNode<Value> {
      - Returns: An array of values found along the path
      - Complexity: O(k) where k is the length of the path
      */
-    func getValuesAlongPath(path: String) -> [Value] {
+    @inlinable func getValuesAlongPath(path: String) -> [Value] {
         var values: [Value] = []
         getValuesAlongPath(path: ArraySlice(path), values: &values)
         return values
     }
     
-    private func getValuesAlongPath(path: ArraySlice<Character>, values: inout [Value]) {
+    @inlinable func getValuesAlongPath(path: ArraySlice<Character>, values: inout [Value]) {
         let comparison = compareSlices(path, ArraySlice(compressedPath))
         if comparison == 0 && value != nil {
             values.append(value!)
@@ -430,7 +430,7 @@ internal struct TrieNode<Value> {
      - Returns: A new merged TrieNode
      - Complexity: O(m + n) where m and n are the sizes of the child arrays
      */
-    func merging(with other: TrieNode<Value>, mergeRule: (Value, Value) -> Value) -> TrieNode<Value> {
+    @inlinable func merging(with other: TrieNode<Value>, mergeRule: (Value, Value) -> Value) -> TrieNode<Value> {
         let selfPathSlice = ArraySlice(compressedPath)
         let otherPathSlice = ArraySlice(other.compressedPath)
         
@@ -487,7 +487,7 @@ internal extension TrieNode {
      - Returns: `true` if the subtree is properly compressed
      - Complexity: O(n) where n is the number of nodes in the subtree
      */
-    var isFullyCompressed: Bool {
+    @inlinable var isFullyCompressed: Bool {
         // Invariant 1: A node should not have no value and exactly one child
         // (such nodes should be merged with their single child)
         if value == nil && children.childCount == 1 {
@@ -517,7 +517,7 @@ internal extension TrieNode {
      - Returns: `true` if a value is stored at this node
      - Complexity: O(1)
      */
-    var hasValue: Bool {
+    @inlinable var hasValue: Bool {
         return value != nil
     }
     
@@ -527,7 +527,7 @@ internal extension TrieNode {
      - Returns: The count of child nodes
      - Complexity: O(1)
      */
-    var childCount: Int {
+    @inlinable var childCount: Int {
         return children.childCount
     }
 }

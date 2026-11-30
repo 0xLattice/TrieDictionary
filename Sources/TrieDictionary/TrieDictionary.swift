@@ -39,15 +39,15 @@ import Foundation
  */
 public struct TrieDictionary<Value> {
     /// The root children array containing the compressed trie structure
-    private var children: CompressedChildArray<Value>
-    private var value: Value?
+    @usableFromInline var children: CompressedChildArray<Value>
+    @usableFromInline var value: Value?
     
     /**
      Creates an empty TrieDictionary.
      
      - Complexity: O(1)
      */
-    public init() {
+    @inlinable public init() {
         self.children = CompressedChildArray()
     }
     
@@ -57,7 +57,7 @@ public struct TrieDictionary<Value> {
      
      - Parameter children: The compressed child array to use as the root
      */
-    init(_ children: CompressedChildArray<Value>) {
+    @inlinable init(_ children: CompressedChildArray<Value>) {
         self.children = children
         self.value = nil
     }
@@ -69,7 +69,7 @@ public struct TrieDictionary<Value> {
      - Parameter children: The compressed child array to use as the root
      - Parameter value: The value to store at the root, if any
      */
-    init(_ children: CompressedChildArray<Value>, value: Value?) {
+    @inlinable init(_ children: CompressedChildArray<Value>, value: Value?) {
         self.children = children
         self.value = value
     }
@@ -80,7 +80,7 @@ public struct TrieDictionary<Value> {
      - Complexity: O(1)
      */
     @inline(__always)
-    public var isEmpty: Bool {
+    @inlinable public var isEmpty: Bool {
         children.isEmpty && value == nil
     }
     
@@ -90,7 +90,7 @@ public struct TrieDictionary<Value> {
      - Complexity: O(n) where n is the number of nodes in the trie
      - Note: This traverses the entire trie structure to count values
      */
-    public var count: Int {
+    @inlinable public var count: Int {
         return children.totalCount + (value == nil ? 0 : 1)
     }
     
@@ -111,7 +111,7 @@ public struct TrieDictionary<Value> {
      - Returns: The value associated with the key, or `nil` if no value exists
      - Complexity: O(k) where k is the length of the key
      */
-    public subscript(key: String) -> Value? {
+    @inlinable public subscript(key: String) -> Value? {
         get {
             if key == "" { return value }
             guard let firstChar = key.first else { return nil }
@@ -161,7 +161,7 @@ public struct TrieDictionary<Value> {
      - Returns: An array of all keys in the trie
      - Complexity: O(n*m) where n is the number of keys and m is the average key length
      */
-    public func keys() -> [String] {
+    @inlinable public func keys() -> [String] {
         var keys: [String] = []
         if value != nil { keys.append("") }
         children.forEach { node in
@@ -188,7 +188,7 @@ public struct TrieDictionary<Value> {
      - Returns: An array of all values in the trie
      - Complexity: O(n) where n is the number of key-value pairs
      */
-    public func values() -> [Value] {
+    @inlinable public func values() -> [Value] {
         var values: [Value] = []
         if value != nil { values.append(value!) }
         children.forEach { node in
@@ -219,7 +219,7 @@ public struct TrieDictionary<Value> {
      - Returns: A new TrieDictionary containing matching key-value pairs with prefix removed
      - Complexity: O(k) where k is the length of the prefix
      */
-    public func traverse(_ prefix: String) -> TrieDictionary<Value> {
+    @inlinable public func traverse(_ prefix: String) -> TrieDictionary<Value> {
         guard let firstChar = prefix.first else { return self }
         guard let child = children.child(for: firstChar) else { return Self() }
         let (childrenArray, rootValue) = child.traverse(prefix: prefix)
@@ -247,7 +247,7 @@ public struct TrieDictionary<Value> {
      - Returns: An array of values encountered along the path
      - Complexity: O(k) where k is the length of the path
      */
-    public func getValuesAlongPath(_ path: String) -> [Value] {
+    @inlinable public func getValuesAlongPath(_ path: String) -> [Value] {
         guard let firstChar = path.first else { return [] }
         guard let child = children.child(for: firstChar) else { return [] }
         if let value = value {
@@ -271,7 +271,7 @@ public struct TrieDictionary<Value> {
      - Complexity: O(k) where k is the length of the key
      */
     @discardableResult
-    public mutating func updateValue(_ value: Value, forKey key: String) -> Value? {
+    @inlinable public mutating func updateValue(_ value: Value, forKey key: String) -> Value? {
         let oldValue = self[key]
         self[key] = value
         return oldValue
@@ -292,7 +292,7 @@ public struct TrieDictionary<Value> {
      - Complexity: O(k) where k is the length of the key
      */
     @discardableResult
-    public mutating func removeValue(forKey key: String) -> Value? {
+    @inlinable public mutating func removeValue(forKey key: String) -> Value? {
         let oldValue = self[key]
         self[key] = nil
         return oldValue
@@ -311,7 +311,7 @@ public struct TrieDictionary<Value> {
      
      - Complexity: O(1)
      */
-    public mutating func removeAll() {
+    @inlinable public mutating func removeAll() {
         children = CompressedChildArray()
     }
     
@@ -336,7 +336,7 @@ public struct TrieDictionary<Value> {
      - Returns: A new TrieDictionary with prefixed keys
      - Complexity: O(n*m) where n is the number of keys and m is the average key length
      */
-    public func addingPrefix(_ prefix: String) -> TrieDictionary<Value> {
+    @inlinable public func addingPrefix(_ prefix: String) -> TrieDictionary<Value> {
         if prefix.isEmpty || isEmpty { return self }
         if value != nil || children.childCount > 1 {
             let newChild = TrieNode(value: value, children: children, compressedPath: prefix)
@@ -369,7 +369,7 @@ public struct TrieDictionary<Value> {
      - Returns: A TrieDictionary mapping each path to its collected values
      - Complexity: O(p*k) where p is the number of paths and k is the average path length
      */
-    public func gatheringValuesAlongPaths(_ paths: [String]) -> TrieDictionary<[Value]> {
+    @inlinable public func gatheringValuesAlongPaths(_ paths: [String]) -> TrieDictionary<[Value]> {
         var result = TrieDictionary<[Value]>()
         for path in paths {
             let values = getValuesAlongPath(path)
@@ -380,17 +380,17 @@ public struct TrieDictionary<Value> {
         return result
     }
     
-    public func traverseChild(_ char: Character) -> Self? {
+    @inlinable public func traverseChild(_ char: Character) -> Self? {
         guard let child = children.child(for: char) else { return nil }
         return Self(CompressedChildArray().setting(char: char, node: child), value: value)
     }
     
-    public func traverseToNextChild(_ char: Character) -> (String, Self)? {
+    @inlinable public func traverseToNextChild(_ char: Character) -> (String, Self)? {
         guard let child = children.child(for: char) else { return nil }
         return (child.nodePath, Self(child.nodeChildren, value: child.nodeValue))
     }
     
-    public func getChildPrefix(_ char: Character) -> String? {
+    @inlinable public func getChildPrefix(_ char: Character) -> String? {
         guard let child = children.child(for: char) else { return nil }
         return child.nodePath
     }
@@ -415,7 +415,7 @@ public struct TrieDictionary<Value> {
      - Returns: A new TrieDictionary containing the subtrie
      - Complexity: O(k) where k is the length of the prefix
      */
-    public func subtrie(at prefix: String) -> TrieDictionary<Value> {
+    @inlinable public func subtrie(at prefix: String) -> TrieDictionary<Value> {
         return traverse(prefix)
     }
     
@@ -445,7 +445,7 @@ public struct TrieDictionary<Value> {
      - Returns: A new TrieDictionary containing the merged result
      - Complexity: O(m + n) where m and n are the sizes of the two tries
      */
-    public func merge(other: Self, mergeRule: (Value, Value) -> Value) -> Self {
+    @inlinable public func merge(other: Self, mergeRule: (Value, Value) -> Value) -> Self {
         // Handle trivial cases
         if isEmpty { return other }
         if other.isEmpty { return self }
@@ -483,7 +483,7 @@ extension TrieDictionary {
      - Returns: `true` if the trie structure is properly compressed
      - Complexity: O(n) where n is the number of nodes
      */
-    public var isFullyCompressed: Bool {
+    @inlinable public var isFullyCompressed: Bool {
         var allChildrenCompressed = true
         children.forEach { childNode in
             if !childNode.isFullyCompressed {
@@ -502,7 +502,7 @@ extension TrieDictionary {
      - Returns: An array of characters representing the first character of all keys
      - Complexity: O(n) where n is the number of direct child nodes
      */
-    public func getAllChildCharacters() -> [Character] {
+    @inlinable public func getAllChildCharacters() -> [Character] {
         return children.allChildCharacters
     }
 }
