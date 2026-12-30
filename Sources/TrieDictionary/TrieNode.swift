@@ -138,7 +138,7 @@ import Foundation
             let newKey = key.dropFirst(compressedPathSlice.count)
             guard let childChar = newKey.first else { return value }
             guard let child = children.child(for: childChar) else { return nil }
-            return child.value(for: newKey)
+            return deep { child.value(for: newKey) }
         }
         
         // Otherwise, no match
@@ -177,7 +177,7 @@ import Foundation
             let newKey = key.dropFirst(compressedPathSlice.count)
             let childChar = newKey.first!
             if let child = children.child(for: childChar) {
-                let updatedChild = child.setting(key: newKey, value: value)
+                let updatedChild = deep { child.setting(key: newKey, value: value) }
                 let newChildren = children.setting(char: childChar, node: updatedChild)
                 return TrieNode(value: self.value, children: newChildren, compressedPath: compressedPath)
             } else {
@@ -276,7 +276,7 @@ import Foundation
             let newKey = keySlice.dropFirst(compressedPathSlice.count)
             let childChar = newKey.first!
             guard let child = children.child(for: childChar) else { return self }
-            let newChild = child.removing(keySlice: newKey)
+            let newChild = deep { child.removing(keySlice: newKey) }
             if let newChild = newChild {
                 let newChildren = children.setting(char: childChar, node: newChild)
                 return Self(value: value, children: newChildren, compressedPath: compressedPath)
@@ -332,7 +332,7 @@ import Foundation
         }
         
         children.forEach { node in
-            node.collectKeys(prefix: fullPrefix, into: &keys)
+            deep { node.collectKeys(prefix: fullPrefix, into: &keys) }
         }
     }
     
@@ -342,7 +342,7 @@ import Foundation
         }
         
         children.forEach { node in
-            node.collectValues(into: &values)
+            deep { node.collectValues(into: &values) }
         }
     }
     
@@ -373,7 +373,7 @@ import Foundation
             guard let childNode = children.child(for: firstChar) else {
                 return (CompressedChildArray(), nil) // Empty subtrie
             }
-            return childNode.traverse(prefix: remainingPrefix)
+            return deep { childNode.traverse(prefix: remainingPrefix) }
         }
         if comparison == 2 {
             // Our compressed path starts with the prefix - need to create a subtrie
@@ -414,7 +414,7 @@ import Foundation
             guard let childNode = children.child(for: firstChar) else {
                 return // Path doesn't exist
             }
-            childNode.getValuesAlongPath(path: remainingPath, values: &values)
+            deep { childNode.getValuesAlongPath(path: remainingPath, values: &values) }
         }
     }
     
@@ -438,14 +438,14 @@ import Foundation
                 
         if comparison == 0 {
             let mergedValues = value != nil ? (other.value != nil ? mergeRule(value!, other.value!) : value) : other.value
-            return Self(value: mergedValues, children: children.merging(with: other.children, mergeRule: { $0.merging(with: $1, mergeRule: mergeRule) }), compressedPath: compressedPath)
+            return Self(value: mergedValues, children: children.merging(with: other.children, mergeRule: { mine, theirs in deep { mine.merging(with: theirs, mergeRule: mergeRule) } }), compressedPath: compressedPath)
         }
         if comparison == 1 {
             let selfRemainder = selfPathSlice.dropFirst(otherPathSlice.count)
             let selfChar = selfRemainder.first!
             let selfChild = TrieNode(value: value, children: children, compressedPath: String(selfRemainder))
             if let otherChild = other.children.child(for: selfChar) {
-                let newChildren = other.children.setting(char: selfChar, node: selfChild.merging(with: otherChild, mergeRule: mergeRule))
+                let newChildren = other.children.setting(char: selfChar, node: deep { selfChild.merging(with: otherChild, mergeRule: mergeRule) })
                 return Self(value: other.value, children: newChildren, compressedPath: other.compressedPath)
             }
             let newChildren = other.children.setting(char: selfChar, node: selfChild)
@@ -456,7 +456,7 @@ import Foundation
             let otherChar = otherRemainder.first!
             let otherChild = TrieNode(value: other.value, children: other.children, compressedPath: String(otherRemainder))
             if let selfChild = children.child(for: otherChar) {
-                let newChldren = children.setting(char: otherChar, node: selfChild.merging(with: otherChild, mergeRule: mergeRule))
+                let newChldren = children.setting(char: otherChar, node: deep { selfChild.merging(with: otherChild, mergeRule: mergeRule) })
                 return Self(value: value, children: newChldren, compressedPath: compressedPath)
             }
             let newChldren = children.setting(char: otherChar, node: otherChild)
@@ -503,7 +503,7 @@ internal extension TrieNode {
         // Check all children recursively
         var allChildrenCompressed = true
         children.forEach { childNode in
-            if !childNode.isFullyCompressed {
+            if !deep({ childNode.isFullyCompressed }) {
                 allChildrenCompressed = false
             }
         }
