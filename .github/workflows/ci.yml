@@ -15,3 +15,14 @@ jobs:
       - run: swift --version
       - run: swift build
       - run: swift test
+
+  # Linux runs the same suite on the toolchain the node ships with.
+  test-linux:
+    runs-on: ubuntu-latest
+    container: swift:6.1-jammy
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - run: swift --version
+      - run: swift build --build-tests
+      - run: swift test
