@@ -30,14 +30,17 @@ import Foundation
     
     /// Compressed storage buffer containing both nodes and characters
     /// Items grow from the right end, children would grow from left (though we only use items here)
-    @usableFromInline let storage: ContiguousArray<(character: Character, node: TrieNode<Value>)>
+    @inlinable var storage: ContiguousArray<(character: Character, node: TrieNode<Value>)> { held?.items ?? [] }
+
+    /// The same, behind a reference: nil when there are no children.
+    @usableFromInline let held: ChildStorage<Value>?
     
     /**
      Creates an empty compressed child array.
      */
     @inlinable init() {
         self.bitmap = 0
-        self.storage = []
+        self.held = nil
     }
     
     /**
@@ -48,7 +51,7 @@ import Foundation
      */
     @inlinable init(bitmap: UInt32, storage: ContiguousArray<(character: Character, node: TrieNode<Value>)>) {
         self.bitmap = bitmap
-        self.storage = storage
+        self.held = storage.isEmpty ? nil : ChildStorage(storage)
     }
     
     /**
@@ -73,7 +76,7 @@ import Foundation
         var count = 0
         let nodeCount = storage.count
         for i in 0..<nodeCount {
-            count += storage[i].node.count
+            count += deep { storage[i].node.count }
         }
         return count
     }
@@ -312,5 +315,19 @@ import Foundation
         }
         
         return result
+    }
+}
+
+/// A node's children. A child holds its own children in turn, so letting go
+/// of a deep trie lets go of one of these inside another, a level at a time.
+@usableFromInline internal final class ChildStorage<Value> {
+    @usableFromInline let items: ContiguousArray<(character: Character, node: TrieNode<Value>)>
+
+    @inlinable init(_ items: ContiguousArray<(character: Character, node: TrieNode<Value>)>) {
+        self.items = items
+    }
+
+    deinit {
+        if stackIsLow() { releaseOnFreshStack(items) }
     }
 }
